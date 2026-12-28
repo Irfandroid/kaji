@@ -1,6 +1,7 @@
 import hashlib
 import html
 import json
+import os
 import re
 import time
 from pathlib import Path
@@ -265,10 +266,15 @@ EXAMPLES = [
     "How does dark matter affect galaxy evolution?",
 ]
 
+PUBLIC_DEMO = os.environ.get("KAJI_PUBLIC_DEMO", "1").strip().lower() not in {"0", "false", "no", "off"}
+
 
 @st.cache_resource(show_spinner=False)
 def bootstrap():
     settings = Settings()
+    if PUBLIC_DEMO:
+        settings.llm_base_url = ""
+        settings.llm_api_key = ""
     setup_logging()
     ensure_secret(settings)
     users = seed_users(settings)
@@ -281,7 +287,7 @@ def bootstrap():
     graph = build_graph(gateway, settings.db_path)
     cache = TTLCache()
     limiter = RateLimiter(settings.rate_limit_per_minute)
-    log_event("app.started", docs=docs, model_route=gateway.mode)
+    log_event("app.started", docs=docs, model_route=gateway.mode, public_demo=PUBLIC_DEMO)
     return settings, users, gateway, graph, cache, limiter, docs
 
 
@@ -414,10 +420,7 @@ def render_login(users, settings):
                 st.rerun()
             else:
                 st.error("Incorrect username or password.")
-        if settings.demo_password == "kaji-demo":
-            st.caption("Demo accounts: viewer, analyst, admin. Password: kaji-demo.")
-        else:
-            st.caption("Demo accounts: viewer, analyst, admin. Password follows KAJI_DEMO_PASSWORD.")
+        st.caption("Demo accounts: viewer, analyst, admin.")
 
 
 def render_result(result):
@@ -524,6 +527,10 @@ def render_result(result):
 def main():
     settings, users, gateway, graph, cache, limiter, docs = bootstrap()
 
+    if PUBLIC_DEMO:
+        st.session_state.setdefault("user", "demo")
+        st.session_state.setdefault("role", "viewer")
+
     if "user" not in st.session_state:
         render_login(users, settings)
         return
@@ -538,7 +545,7 @@ def main():
             '<div class="side-brand">Kaji</div>',
             unsafe_allow_html=True,
         )
-        st.caption(f"{user} · {role}")
+        st.caption("Public demo · read-only" if PUBLIC_DEMO else f"{user} · {role}")
         st.markdown(
             f'<div class="side-stat"><div class="label">Corpus</div>'
             f'<div class="value">{docs:,} abstracts</div></div>'
@@ -554,11 +561,12 @@ def main():
             if st.button(example, key=f"example_{index}", use_container_width=True):
                 st.session_state.question_input = example
                 st.rerun()
-        st.divider()
-        if st.button("Sign out", key="logout", use_container_width=True):
-            for key in ("user", "role", "result", "question_input", "status_message"):
-                st.session_state.pop(key, None)
-            st.rerun()
+        if not PUBLIC_DEMO:
+            st.divider()
+            if st.button("Sign out", key="logout", use_container_width=True):
+                for key in ("user", "role", "result", "question_input", "status_message"):
+                    st.session_state.pop(key, None)
+                st.rerun()
 
     st.markdown(
         '<h1 class="page-title">Research console</h1>'

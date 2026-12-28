@@ -32,7 +32,7 @@ The same app also ships a single-process Streamlit console for Streamlit Communi
 streamlit run streamlit_app.py
 ```
 
-Use `streamlit_app.py` as the main file on Streamlit Community Cloud, or set `sdk: streamlit` and `app_file: streamlit_app.py` in a Hugging Face Space README. Set `KAJI_DEMO_PASSWORD` and `KAJI_JWT_SECRET` as deployment secrets before sharing it publicly.
+Use `streamlit_app.py` as the main file on Streamlit Community Cloud, or set `sdk: streamlit` and `app_file: streamlit_app.py` in a Hugging Face Space README. By default the Streamlit app runs as a public read-only demo: it auto-logs in as `demo` / `viewer`, hides the login form, and forces the local extractive model with no API key. Set `KAJI_PUBLIC_DEMO=0` to require login; set `KAJI_DEMO_PASSWORD` and `KAJI_JWT_SECRET` as deployment secrets before sharing a login-gated app.
 
 Demo accounts, all with password `kaji-demo`: `viewer`, `analyst`, `admin`. They exist for local runs only. Set `KAJI_DEMO_PASSWORD` and `KAJI_JWT_SECRET` before any shared deployment.
 
