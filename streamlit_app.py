@@ -18,7 +18,7 @@ from app.security import ensure_secret, seed_users, verify_login
 
 st.set_page_config(
     page_title="Kaji research console",
-    page_icon="📚",
+    page_icon=str(Path(__file__).resolve().parent / "static" / "favicon.svg"),
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -49,9 +49,17 @@ CSS = """
 [data-testid="stHeader"] { background: transparent; }
 [data-testid="stSidebar"] { background: var(--well); border-right: 1px solid var(--line); }
 [data-testid="stSidebar"] * { color: var(--ink); }
+[data-testid="stSidebar"][data-collapsed="true"],
+[data-testid="stSidebar"][data-collapsed="true"] *,
+[data-testid="stSidebar"][aria-expanded="false"],
+[data-testid="stSidebar"][aria-expanded="false"] * { visibility: hidden !important; pointer-events: none !important; }
+@media (min-width: 992px) {
+  [data-testid="stSidebar"]:not([data-collapsed="true"]):not([aria-expanded="false"]) { width: 264px !important; min-width: 264px !important; }
+}
 h1, h2, h3 { font-family: var(--serif) !important; color: var(--ink) !important; letter-spacing: -0.01em; }
 p, li, label, .stMarkdown { color: var(--ink); }
 [data-testid="stCaptionContainer"], .stCaption { color: var(--muted) !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 [data-testid="stForm"] {
   background: var(--card);
   border: 1px solid var(--line);
@@ -65,8 +73,10 @@ p, li, label, .stMarkdown { color: var(--ink); }
   background: var(--card);
   color: var(--ink);
   font-weight: 500;
-  min-height: 42px;
+  min-height: 44px;
+  transition: background-color 140ms cubic-bezier(0.23, 1, 0.32, 1), border-color 140ms cubic-bezier(0.23, 1, 0.32, 1), color 140ms cubic-bezier(0.23, 1, 0.32, 1), transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
 }
+.stButton > button:active, .stFormSubmitButton > button:active, .stDownloadButton > button:active { transform: scale(0.98); }
 .stButton > button:hover, .stFormSubmitButton > button:hover {
   border-color: var(--ink-2);
   background: var(--well);
@@ -88,6 +98,13 @@ p, li, label, .stMarkdown { color: var(--ink); }
   border-color: var(--control) !important;
   border-radius: 8px !important;
 }
+input, textarea { font-size: 16px !important; }
+.stTextInput input, [data-baseweb="select"] > div { min-height: 44px !important; }
+[data-testid="stSelectbox"] [role="combobox"], [data-testid="stSelectbox"] [role="group"] { min-height: 44px !important; }
+button[aria-label="Show password"], button[aria-label="Open"], button[aria-label="Collapse sidebar"], [data-testid="stExpandSidebarButton"], [data-testid="stSidebarCollapseButton"] button {
+  min-width: 44px !important;
+  min-height: 44px !important;
+}
 .stTextInput input:focus, .stTextArea textarea:focus {
   border-color: var(--accent) !important;
   box-shadow: 0 0 0 2px rgba(140, 47, 31, 0.18) !important;
@@ -102,13 +119,13 @@ code { font-family: var(--mono); color: var(--ink-2); background: var(--well); }
   line-height: 1.05;
   letter-spacing: -0.02em;
   color: var(--ink);
-  margin-bottom: 6px;
+  margin: 0 0 8px;
 }
 .login-sub {
   font-family: var(--mono);
   font-size: 0.78rem;
   color: var(--muted);
-  margin-bottom: 22px;
+  margin-bottom: 20px;
 }
 .side-brand {
   font-family: var(--serif);
@@ -129,21 +146,21 @@ code { font-family: var(--mono); color: var(--ink-2); background: var(--well); }
   font-size: 2.5rem;
   line-height: 1.1;
   letter-spacing: -0.02em;
-  margin-bottom: 4px;
+  margin: 0 0 4px;
 }
 .page-sub {
   font-family: var(--mono);
   font-size: 0.76rem;
   color: var(--muted);
-  margin-bottom: 22px;
+  margin-bottom: 20px;
 }
 .answer-card {
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 12px;
-  padding: 22px 26px;
+  padding: 20px 24px;
   box-shadow: 0 1px 2px rgba(30, 26, 22, 0.05);
-  margin: 8px 0 14px;
+  margin: 8px 0 12px;
 }
 .answer-card p {
   font-family: var(--serif);
@@ -162,24 +179,12 @@ code { font-family: var(--mono); color: var(--ink-2); background: var(--well); }
   padding: 1px 4px;
   margin-left: 2px;
 }
-.badges { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 6px; }
-.badge {
-  font-family: var(--mono);
-  font-size: 0.72rem;
-  border-radius: 999px;
-  padding: 4px 10px;
-  border: 1px solid var(--line);
-  background: var(--card);
-  color: var(--ink-2);
-}
-.badge.ok { background: var(--ok-soft); border-color: rgba(47, 107, 74, 0.25); color: var(--ok); }
-.badge.err { background: var(--err-soft); border-color: rgba(163, 39, 31, 0.25); color: var(--err); }
-.badge.accent { background: var(--accent-soft); border-color: rgba(140, 47, 31, 0.25); color: var(--accent); }
+.result-status { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); margin: 0 0 8px; }
 .source-card {
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 12px;
-  padding: 18px 20px;
+  padding: 16px 20px;
   margin-bottom: 12px;
   box-shadow: 0 1px 2px rgba(30, 26, 22, 0.04);
 }
@@ -201,16 +206,16 @@ code { font-family: var(--mono); color: var(--ink-2); background: var(--well); }
   color: var(--ink) !important;
   text-decoration: none !important;
   display: block;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 .source-title:hover { color: var(--accent) !important; text-decoration: underline !important; }
-.source-authors { font-size: 0.88rem; color: var(--ink-2); margin-bottom: 6px; }
+.source-authors { font-size: 0.88rem; color: var(--ink-2); margin-bottom: 8px; }
 .source-meta { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); }
 .panel {
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 12px;
-  padding: 18px 20px;
+  padding: 16px 20px;
   margin-bottom: 12px;
 }
 .panel-title {
@@ -229,23 +234,28 @@ code { font-family: var(--mono); color: var(--ink-2); background: var(--well); }
   white-space: pre-wrap;
   margin: 0;
 }
-.kv { display: grid; grid-template-columns: 150px 1fr; gap: 6px 12px; font-size: 0.86rem; }
+.kv { display: grid; grid-template-columns: 150px 1fr; gap: 8px 12px; font-size: 0.86rem; }
 .kv dt { font-family: var(--mono); font-size: 0.74rem; color: var(--muted); }
 .kv dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
 .side-stat {
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 10px;
-  padding: 12px 14px;
-  margin-bottom: 10px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
 }
 .side-stat .label { font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 .side-stat .value { font-family: var(--serif); font-size: 1.15rem; color: var(--ink); margin-top: 2px; }
 .steps-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
-.steps-table th { text-align: left; font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); padding: 6px 8px; }
-.steps-table td { padding: 7px 8px; border-bottom: 1px solid var(--line); color: var(--ink-2); vertical-align: top; }
+.steps-table th { text-align: left; font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); padding: 8px; }
+.steps-table td { padding: 8px; border-bottom: 1px solid var(--line); color: var(--ink-2); vertical-align: top; }
 .steps-table td:first-child, .steps-table td:last-child { font-family: var(--mono); font-size: 0.74rem; white-space: nowrap; }
-.footer-note { font-family: var(--mono); font-size: 0.68rem; color: var(--muted); margin-top: 26px; }
+.footer-note { font-family: var(--mono); font-size: 0.68rem; color: var(--muted); margin-top: 24px; }
+@media (prefers-reduced-motion: reduce) {
+  [data-testid="stSidebar"], [data-testid="stSidebar"] * { transition: none !important; }
+  .stButton > button, .stFormSubmitButton > button, .stDownloadButton > button { transition: background-color 140ms cubic-bezier(0.23, 1, 0.32, 1), border-color 140ms cubic-bezier(0.23, 1, 0.32, 1), color 140ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .stButton > button:active, .stFormSubmitButton > button:active, .stDownloadButton > button:active { transform: none; }
+}
 </style>
 """
 
@@ -278,13 +288,13 @@ def bootstrap():
 def run_query(settings, graph, cache, limiter, user, role, question, top_k):
     question = question.strip()
     if len(question) < 3:
-        return None, "Pertanyaan minimal 3 karakter."
+        return None, "Question must be at least 3 characters."
     if len(question) > 1000:
-        return None, "Pertanyaan maksimal 1000 karakter."
+        return None, "Question must be 1000 characters or fewer."
 
     allowed, retry_after = limiter.allow(f"{role}:{user}:query")
     if not allowed:
-        return None, f"Batas pertanyaan tercapai. Coba lagi dalam {retry_after} detik."
+        return None, f"Question limit reached. Try again in {retry_after} seconds."
 
     request_id = new_request_id()
     token = request_id_var.set(request_id)
@@ -325,14 +335,18 @@ def run_query(settings, graph, cache, limiter, user, role, question, top_k):
                 result = graph.invoke({"question": check.text, "top_k": top_k, "steps": []})
             except ModelUnavailable as exc:
                 log_event("model.unavailable", error=str(exc))
-                return None, "Model provider tidak tersedia. Coba lagi atau gunakan mode lokal."
+                return None, "Model provider unavailable. Try again or use local mode."
             cache.set(cache_key, result)
 
         output = result.get("grounding", {})
+        citations = result.get("citations", [])
+        answer = result.get("answer", "")
+        if not citations:
+            answer = "No abstracts matched this question. Try more specific terms."
         response = {
             "blocked": False,
-            "answer": result.get("answer", ""),
-            "citations": result.get("citations", []),
+            "answer": answer,
+            "citations": citations,
             "trace": {
                 "plan": result.get("plan", []),
                 "route": result.get("route", "local"),
@@ -370,7 +384,7 @@ def answer_html(text):
     for paragraph in paragraphs:
         paragraph = re.sub(r"\[(\d+)\]", r'<span class="cite">[\1]</span>', paragraph)
         rendered.append(f"<p>{paragraph}</p>")
-    return "".join(rendered) or "<p>Tidak ada jawaban.</p>"
+    return "".join(rendered) or "<p>No answer.</p>"
 
 
 def flags_text(flags):
@@ -382,14 +396,14 @@ def render_login(users, settings):
     _, center, _ = st.columns([1, 1.15, 1])
     with center:
         st.markdown(
-            '<div class="login-brand">Kaji</div>'
+            '<h1 class="login-brand">Kaji</h1>'
             '<div class="login-sub">RESEARCH CONSOLE OVER ARXIV ABSTRACTS</div>',
             unsafe_allow_html=True,
         )
         with st.form("login_form"):
             username = st.text_input("Username", placeholder="viewer", autocomplete="username")
             password = st.text_input("Password", type="password", autocomplete="current-password")
-            submitted = st.form_submit_button("Masuk", type="primary", use_container_width=True)
+            submitted = st.form_submit_button("Sign in", type="primary", use_container_width=True)
         if submitted:
             role = verify_login(users, username.strip(), password)
             if role:
@@ -399,37 +413,33 @@ def render_login(users, settings):
                 log_event("auth.login", username=username.strip(), role=role)
                 st.rerun()
             else:
-                st.error("Username atau password salah.")
+                st.error("Incorrect username or password.")
         if settings.demo_password == "kaji-demo":
-            st.caption("Akun demo: viewer, analyst, admin. Password: kaji-demo.")
+            st.caption("Demo accounts: viewer, analyst, admin. Password: kaji-demo.")
         else:
-            st.caption("Akun demo: viewer, analyst, admin. Password mengikuti KAJI_DEMO_PASSWORD.")
+            st.caption("Demo accounts: viewer, analyst, admin. Password follows KAJI_DEMO_PASSWORD.")
 
 
 def render_result(result):
+    citations = result.get("citations", [])
     if result.get("blocked"):
-        st.error("Query diblokir oleh input guardrail: pola prompt injection terdeteksi.")
+        st.error("Query blocked by input guardrail: prompt injection pattern detected.")
     else:
         grounded = bool(result.get("guardrails", {}).get("output", {}).get("grounded"))
-        route = html.escape(str(result.get("trace", {}).get("route", "-")))
-        latency = result.get("latency_ms", 0)
-        citations = result.get("citations", [])
-        badges = [
-            f'<span class="badge {"ok" if grounded else "err"}">{"grounded" if grounded else "not grounded"}</span>',
-            f'<span class="badge accent">route {route}</span>',
-            f'<span class="badge">{len(citations)} sumber</span>',
-            f'<span class="badge">{latency} ms</span>',
-        ]
-        if result.get("_cache_hit"):
-            badges.append('<span class="badge">cache hit</span>')
-        st.markdown(f'<div class="badges">{"".join(badges)}</div>', unsafe_allow_html=True)
+        if not citations:
+            status = "no matches"
+        elif grounded:
+            status = "grounded"
+        else:
+            status = "not grounded"
+        source_word = "source" if len(citations) == 1 else "sources"
+        st.markdown(f'<div class="result-status">{status} · {len(citations)} {source_word}</div>', unsafe_allow_html=True)
         st.markdown(f'<div class="answer-card">{answer_html(result.get("answer", ""))}</div>', unsafe_allow_html=True)
 
-    tab_sources, tab_trace, tab_guard = st.tabs(["Sumber", "Trace", "Guardrails"])
+    tab_sources, tab_trace, tab_guard = st.tabs(["Sources", "Trace", "Guardrails"])
     with tab_sources:
-        citations = result.get("citations", [])
         if not citations:
-            st.caption("Belum ada sumber yang cocok.")
+            st.caption("No matching sources.")
         for citation in citations:
             ref = html.escape(str(citation.get("ref", "")))
             arxiv_id = html.escape(str(citation.get("id", "")))
@@ -451,6 +461,19 @@ def render_result(result):
             )
     with tab_trace:
         trace = result.get("trace", {})
+        route = html.escape(str(trace.get("route", "-")))
+        latency = html.escape(str(result.get("latency_ms", "-")))
+        cache_hit = "yes" if result.get("_cache_hit") else "no"
+        request_id = html.escape(str(result.get("request_id", "-")))
+        st.markdown(
+            '<div class="panel"><div class="panel-title">Request</div><dl class="kv">'
+            f'<dt>route</dt><dd>{route}</dd>'
+            f'<dt>latency_ms</dt><dd>{latency}</dd>'
+            f'<dt>cache_hit</dt><dd>{cache_hit}</dd>'
+            f'<dt>request_id</dt><dd>{request_id}</dd>'
+            '</dl></div>',
+            unsafe_allow_html=True,
+        )
         st.markdown(
             f'<div class="panel"><div class="panel-title">Plan</div>'
             f'<pre>{html.escape(json.dumps(trace.get("plan", []), ensure_ascii=False, indent=2))}</pre></div>',
@@ -469,7 +492,6 @@ def render_result(result):
             f'<tbody>{rows or "<tr><td colspan=3>-</td></tr>"}</tbody></table></div>',
             unsafe_allow_html=True,
         )
-        st.caption(f"Request ID: {result.get('request_id', '-')}")
     with tab_guard:
         guard = result.get("guardrails", {})
         input_g = guard.get("input", {})
@@ -525,46 +547,61 @@ def main():
             unsafe_allow_html=True,
         )
         if gateway.mode == "local":
-            st.caption("Mode lokal: extractive summarizer, tanpa API key.")
+            st.caption("Local mode: extractive summarizer, no API key required.")
         st.divider()
-        st.markdown("**Contoh pertanyaan**")
+        st.markdown("**Example questions**")
         for index, example in enumerate(EXAMPLES):
             if st.button(example, key=f"example_{index}", use_container_width=True):
                 st.session_state.question_input = example
                 st.rerun()
         st.divider()
-        if st.button("Keluar", key="logout", use_container_width=True):
-            for key in ("user", "role", "result", "question_input"):
+        if st.button("Sign out", key="logout", use_container_width=True):
+            for key in ("user", "role", "result", "question_input", "status_message"):
                 st.session_state.pop(key, None)
             st.rerun()
 
     st.markdown(
-        '<div class="page-title">Research console</div>'
-        '<div class="page-sub">TANYA ABSTRAK ARXIV, DAPATKAN JAWABAN DENGAN SITASI DAN JEJAK AGENT</div>',
+        '<h1 class="page-title">Research console</h1>'
+        '<div class="page-sub">ASK ARXIV ABSTRACTS, GET AN ANSWER WITH CITATIONS AND THE AGENT TRACE</div>',
         unsafe_allow_html=True,
     )
 
     with st.form("query_form"):
         question = st.text_area(
-            "Pertanyaan penelitian",
+            "Research question",
             key="question_input",
             height=96,
-            placeholder="Contoh: How do RAG systems evaluate grounding?",
+            placeholder="Example: How do RAG systems evaluate grounding?",
         )
         col_topk, col_submit = st.columns([1, 2])
         with col_topk:
-            top_k = st.selectbox("Jumlah sumber", options=list(range(1, 9)), index=4)
+            top_k = st.selectbox("Sources", options=list(range(1, 9)), index=4)
         with col_submit:
             st.write("")
-            submitted = st.form_submit_button("Cari jawaban", type="primary", use_container_width=True)
+            submitted = st.form_submit_button("Run question", type="primary", use_container_width=True)
 
     if submitted:
-        result, error = run_query(settings, graph, cache, limiter, user, role, question, top_k)
+        with st.spinner("Searching abstracts and composing an answer..."):
+            result, error = run_query(settings, graph, cache, limiter, user, role, question, top_k)
         if error:
             st.session_state.pop("result", None)
+            st.session_state.status_message = error
             st.error(error)
         else:
             st.session_state.result = result
+            if result.get("blocked"):
+                st.session_state.status_message = "Query blocked by input guardrail."
+            elif not result.get("citations"):
+                st.session_state.status_message = "No matching abstracts. Try more specific terms."
+            else:
+                count = len(result.get("citations", []))
+                source_word = "source" if count == 1 else "sources"
+                st.session_state.status_message = f"Answer ready with {count} {source_word}."
+
+    st.markdown(
+        f'<div class="sr-only" role="status" aria-live="polite">{html.escape(st.session_state.get("status_message", ""))}</div>',
+        unsafe_allow_html=True,
+    )
 
     if "result" in st.session_state:
         render_result(st.session_state.result)
