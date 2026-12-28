@@ -1,0 +1,1376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%238C2F1F'/%3E%3Ctext x='16' y='22' font-family='Georgia,serif' font-size='18' fill='%23FCF9F2' text-anchor='middle'%3EK%3C/text%3E%3C/svg%3E">
+<title>Kaji research console</title>
+<!--
+  Kaji palette: warm paper neutral ramp, ink text, one oxblood accent.
+  --paper #F6F1E7 | --card #FCF9F2 | --well #EEE7DA
+  --ink #1E1A16 | --ink-2 #4A4238 | --muted #655B4E
+  --control #7F7262 | --line rgba(30,26,22,0.14)
+  --accent #8C2F1F | --accent-hover #6F2418 | --accent-soft #F3E3DD | --on-accent #FFFFFF
+  --ok #2F6B4A | --ok-soft #E7EFE8 | --err #A3271F | --err-soft #F7E4E0
+  Measured contrast (contrast-check.py):
+  ink/paper 15.36 | ink/card 16.44 | ink/accent-soft 13.87
+  ink-2/card 9.39 | ink-2/paper 8.77 | ink-2/well 8.03 | ink-2/accent-soft 7.92
+  muted/card 6.32 | muted/paper 5.90 | muted/well 5.40 | muted/accent-soft 5.33
+  control/paper 4.16 | control/card 4.45 | control/well 3.81
+  white/accent 8.26 | white/accent-hover 10.82 | accent/card 7.86 | accent/paper 7.34 | accent/accent-soft 6.63
+  ok/card 6.01 | ok/ok-soft 5.39 | err/card 6.97 | err/err-soft 5.97
+  Radii: cards 12, controls 8, inline citation 4.
+  Dials: ENERGY 1 / RHYTHM 2 / MOTION 1. No looping motion, no parallax.
+  Reasons: warm paper is the reading-room surface; one accent marks citation, selection, primary action only;
+  serif carries the answer and card titles, sans carries controls, mono carries ids, counts, trace data.
+-->
+<style>
+:root {
+  --paper: #F6F1E7;
+  --card: #FCF9F2;
+  --well: #EEE7DA;
+  --ink: #1E1A16;
+  --ink-2: #4A4238;
+  --muted: #655B4E;
+  --line: rgba(30, 26, 22, 0.14);
+  --control: #7F7262;
+  --accent: #8C2F1F;
+  --accent-hover: #6F2418;
+  --accent-soft: #F3E3DD;
+  --on-accent: #FFFFFF;
+  --ok: #2F6B4A;
+  --ok-soft: #E7EFE8;
+  --err: #A3271F;
+  --err-soft: #F7E4E0;
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "Cascadia Mono", Consolas, "Liberation Mono", Menlo, monospace;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+  --shadow: 0 1px 2px rgba(30, 26, 22, 0.05);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, p, ol, dl, dd { margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+a { color: var(--ink-2); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+::selection { background: var(--accent-soft); color: var(--ink); }
+input, textarea { caret-color: var(--accent); }
+::placeholder { color: var(--muted); opacity: 1; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: -64px;
+  z-index: 10;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 14px;
+  text-decoration: none;
+}
+.skip-link:focus { top: 12px; }
+
+/* Shared controls */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-family: var(--sans);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), color 140ms var(--ease-out), transform 120ms var(--ease-out);
+}
+.btn-primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn-secondary { background: var(--card); color: var(--ink); border-color: var(--control); }
+.btn-secondary:hover:not(:disabled) { background: var(--well); border-color: var(--ink-2); }
+.btn:active:not(:disabled) { transform: scale(0.98); }
+.btn:disabled { background: var(--well); color: var(--ink-2); border-color: var(--control); }
+.btn-block { width: 100%; }
+
+.control {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  background: var(--paper);
+  border: 1px solid var(--control);
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.4;
+  transition: border-color 140ms var(--ease-out);
+}
+.control:hover { border-color: var(--ink-2); }
+.control:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-color: var(--accent); }
+.select { min-width: 132px; padding: 0 12px; cursor: pointer; }
+
+.meta-line {
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.meta-key {
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* Login */
+.login-view {
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+}
+.login-shell { width: 100%; max-width: 448px; }
+.login-head { padding: 0 4px; margin-bottom: 20px; }
+.login-head .brand-title {
+  font-family: var(--serif);
+  font-size: 44px;
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  margin: 0 0 8px;
+}
+.login-sub {
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.login-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: var(--shadow);
+}
+.login-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  margin-bottom: 4px;
+}
+.login-note {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+.form-stack { display: grid; gap: 16px; }
+.field label, .field-inline label { display: block; font-size: 14px; font-weight: 500; line-height: 1.4; margin-bottom: 4px; }
+.field-inline { display: block; }
+
+.alert {
+  background: var(--err-soft);
+  color: var(--err);
+  border: 1px solid var(--err);
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  margin-bottom: 16px;
+}
+.field-error {
+  color: var(--err);
+  font-size: 13px;
+  line-height: 1.5;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+.dev-hint {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--well);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* Console shell */
+.topbar { background: var(--paper); border-bottom: 1px solid var(--line); }
+.topbar-inner {
+  max-width: 1240px;
+  min-height: 64px;
+  margin: 0 auto;
+  padding: 8px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.brand { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+.brand h1 {
+  font-family: var(--serif);
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+.brand-sub {
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.session { display: flex; align-items: center; gap: 12px; flex: none; }
+.role { display: flex; align-items: baseline; gap: 4px; white-space: nowrap; }
+.role-value { font-size: 13px; font-weight: 500; line-height: 1.4; color: var(--ink); }
+.topbar .btn { padding: 0 16px; }
+
+.console-shell {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 24px 24px 48px;
+  display: grid;
+  gap: 24px;
+}
+.panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+.panel-title {
+  font-family: var(--serif);
+  font-size: 21px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+}
+.query-panel { padding: 20px 24px 24px; }
+.query-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.question-input { min-height: 104px; resize: vertical; line-height: 1.5; }
+.query-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.run-hint {
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 12px 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 32px;
+  align-items: start;
+}
+#answer-region { min-width: 0; }
+.side-col { display: grid; gap: 24px; min-width: 0; }
+
+/* Answer */
+.answer-panel { padding: 24px; min-height: 260px; }
+.answer-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.state-text { font-size: 15px; line-height: 1.6; color: var(--ink-2); max-width: 64ch; }
+.state-text strong { color: var(--ink); font-weight: 600; }
+.state-text + .state-text { margin-top: 8px; }
+.working-q {
+  margin-top: 16px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--well);
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  max-width: 68ch;
+}
+.working-q-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  margin-right: 4px;
+}
+.answer-body {
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: 1.68;
+  color: var(--ink);
+  max-width: 68ch;
+  overflow-wrap: anywhere;
+}
+.answer-body p { margin-bottom: 16px; }
+.answer-body p:last-child { margin-bottom: 0; }
+
+.cite {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  margin: 0 2px;
+  padding: 2px 4px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 0.76em;
+  line-height: 1.25;
+  vertical-align: baseline;
+  cursor: pointer;
+  transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out), border-color 140ms var(--ease-out);
+}
+.cite::before { content: ""; position: absolute; inset: -6px -2px; }
+.cite:hover, .cite.is-active { background: var(--accent); color: var(--on-accent); }
+.cite:focus-visible { outline-offset: 2px; }
+
+.answer-foot {
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.notice {
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 16px;
+  background: var(--err-soft);
+  color: var(--err);
+  border: 1px solid var(--err);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  max-width: 68ch;
+}
+.notice-title { font-weight: 600; margin-bottom: 2px; }
+.notice-help { margin-top: 4px; }
+
+/* Sources */
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.quiet-empty {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.quiet-note {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.source-list { list-style: none; padding: 0; display: grid; gap: 12px; }
+.source-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: var(--shadow);
+  overflow-wrap: anywhere;
+  scroll-margin: 24px;
+  transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+}
+.source-card.is-active { background: var(--accent-soft); border-color: var(--accent); }
+.source-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.src-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.src-ref { color: var(--ink-2); }
+.src-id {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--well);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+}
+.src-selected { margin-left: auto; color: var(--accent); font-weight: 500; white-space: nowrap; }
+.source-card.is-active .src-ref { color: var(--accent); }
+.src-title {
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--ink);
+  margin-bottom: 8px;
+}
+.src-authors { font-size: 13px; line-height: 1.5; color: var(--ink-2); margin-bottom: 4px; }
+.src-cats {
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.src-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.src-score { font-family: var(--mono); font-size: 12px; color: var(--muted); white-space: nowrap; }
+.src-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 4px;
+  border-radius: 4px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+/* Trace */
+.trace-panel { padding: 20px; }
+.trace-block + .trace-block { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.micro {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.plan-list {
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.plan-list li { padding-left: 2px; overflow-wrap: anywhere; }
+.plan-list li::marker { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.step-list { list-style: none; padding: 0; display: grid; gap: 12px; }
+.step { display: grid; gap: 2px; }
+.step-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.step-stage { font-family: var(--mono); font-size: 12px; line-height: 1.5; color: var(--ink); }
+.step-ms { font-family: var(--mono); font-size: 12px; line-height: 1.5; color: var(--muted); white-space: nowrap; }
+.step-detail { font-size: 13px; line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; }
+.guard { display: grid; gap: 12px; }
+.guard-row { display: grid; gap: 2px; }
+.guard-row dt { font-family: var(--mono); font-size: 11px; line-height: 1.5; color: var(--muted); }
+.guard-values { font-family: var(--mono); font-size: 12px; line-height: 1.6; color: var(--ink-2); overflow-wrap: anywhere; }
+.guard-flags { display: block; font-size: 13px; line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; }
+.is-good { color: var(--ok); }
+.is-bad { color: var(--err); }
+
+@media (max-width: 960px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+}
+
+@media (max-width: 640px) {
+  .topbar-inner { padding: 8px 16px; }
+  .brand-sub { display: none; }
+  .console-shell { padding: 16px 16px 40px; gap: 20px; }
+  .query-panel { padding: 16px; }
+  .answer-panel { padding: 16px; min-height: 200px; }
+  .trace-panel { padding: 16px; }
+  .field-inline { width: 100%; }
+  .query-controls .select { width: 100%; }
+  .run-hint { flex-basis: 100%; order: 3; padding: 0; }
+  .query-controls .btn-primary { order: 4; width: 100%; }
+  .login-view { padding: 24px 16px; }
+  .login-head .brand-title { font-size: 38px; }
+  .login-card { padding: 20px; }
+  .src-link { min-height: 44px; padding: 4px 8px 4px 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  .btn:active:not(:disabled) { transform: none; }
+}
+</style>
+</head>
+<body>
+
+<div id="login-view" class="login-view">
+  <div class="login-shell">
+    <header class="login-head">
+      <p class="brand-title">Kaji</p>
+      <p class="login-sub">research console over arXiv abstracts</p>
+    </header>
+    <main class="login-main">
+      <section class="login-card" aria-labelledby="signin-title">
+        <h2 id="signin-title" class="login-title">Sign in</h2>
+        <p class="login-note">Use a Kaji account to open the console.</p>
+        <p id="login-alert" class="alert" role="alert" hidden></p>
+        <form id="login-form" class="form-stack" novalidate>
+          <div class="field">
+            <label for="login-username">Username</label>
+            <input id="login-username" class="control" type="text" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+          </div>
+          <div class="field">
+            <label for="login-password">Password</label>
+            <input id="login-password" class="control" type="password" name="password" autocomplete="current-password" required>
+          </div>
+          <button id="login-submit" class="btn btn-primary btn-block" type="submit">Sign in</button>
+        </form>
+      </section>
+      <p class="dev-hint">Dev hint: demo accounts viewer, analyst, admin. Password: kaji-demo.</p>
+    </main>
+  </div>
+</div>
+
+<div id="console-view" hidden>
+  <a class="skip-link" href="#question">Skip to question</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <h1>Kaji</h1>
+        <span class="brand-sub">research console</span>
+      </div>
+      <div class="session">
+        <span class="role"><span class="meta-key">role</span><span id="role-value" class="role-value">viewer</span></span>
+        <button id="sign-out-btn" class="btn btn-secondary" type="button">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="console-shell" id="console-main">
+    <section class="panel query-panel" aria-labelledby="query-heading">
+      <div class="query-top">
+        <h2 id="query-heading" class="panel-title">Question</h2>
+        <span id="health-meta" class="meta-line">index status pending</span>
+      </div>
+      <form id="query-form" novalidate>
+        <div class="field">
+          <label for="question">Research question</label>
+          <textarea id="question" class="control question-input" name="question" rows="3" maxlength="1000" placeholder="e.g. How do retrieval systems cite their sources?" autocomplete="off" aria-describedby="question-hint question-error" required></textarea>
+          <p id="question-error" class="field-error" role="alert" hidden></p>
+        </div>
+        <div class="query-controls">
+          <div class="field-inline">
+            <label for="top-k">Sources</label>
+            <select id="top-k" class="control select" name="top_k">
+              <option value="3">3 sources</option>
+              <option value="5" selected>5 sources</option>
+              <option value="8">8 sources</option>
+            </select>
+          </div>
+          <p id="question-hint" class="run-hint">Enter runs the question. Shift+Enter adds a line.</p>
+          <button id="run-btn" class="btn btn-primary" type="submit">Run question</button>
+        </div>
+      </form>
+    </section>
+
+    <div class="workspace">
+      <div id="answer-region" aria-live="polite" aria-busy="false">
+        <section class="panel answer-panel" aria-labelledby="answer-heading">
+          <div class="answer-top">
+            <h2 id="answer-heading" class="panel-title">Answer</h2>
+            <span class="meta-line">awaiting question</span>
+          </div>
+          <p class="state-text"><strong>No answer yet.</strong> Run a question to see a cited answer here.</p>
+          <p class="state-text">Numbered citation markers link to the source cards. The trace records the plan, stages, and guardrail checks behind each answer.</p>
+        </section>
+      </div>
+
+      <aside class="side-col" aria-label="Sources and trace">
+        <section class="sources-section" aria-labelledby="sources-heading">
+          <div class="section-head">
+            <h2 id="sources-heading" class="panel-title">Sources</h2>
+            <span id="sources-meta" class="meta-line">0 cited</span>
+          </div>
+          <div id="sources-body">
+            <p class="quiet-empty">No sources yet. Run a question to fill the catalog.</p>
+          </div>
+        </section>
+
+        <section class="panel trace-panel" aria-labelledby="trace-heading">
+          <div class="section-head">
+            <h2 id="trace-heading" class="panel-title">Trace</h2>
+            <span id="trace-meta" class="meta-line">no route</span>
+          </div>
+          <div id="trace-body">
+            <p class="quiet-note">No trace yet. Plan, stages, and guardrails appear after a run.</p>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var els = {
+    loginView: document.getElementById("login-view"),
+    loginForm: document.getElementById("login-form"),
+    loginUsername: document.getElementById("login-username"),
+    loginPassword: document.getElementById("login-password"),
+    loginSubmit: document.getElementById("login-submit"),
+    loginAlert: document.getElementById("login-alert"),
+    consoleView: document.getElementById("console-view"),
+    roleValue: document.getElementById("role-value"),
+    signOutBtn: document.getElementById("sign-out-btn"),
+    healthMeta: document.getElementById("health-meta"),
+    queryForm: document.getElementById("query-form"),
+    question: document.getElementById("question"),
+    questionError: document.getElementById("question-error"),
+    topK: document.getElementById("top-k"),
+    runBtn: document.getElementById("run-btn"),
+    answerRegion: document.getElementById("answer-region"),
+    sourcesMeta: document.getElementById("sources-meta"),
+    sourcesBody: document.getElementById("sources-body"),
+    traceMeta: document.getElementById("trace-meta"),
+    traceBody: document.getElementById("trace-body")
+  };
+
+  var state = {
+    token: null,
+    role: null,
+    username: null,
+    busy: false,
+    generation: 0
+  };
+  var loginBusy = false;
+
+  function h(tag, attrs) {
+    var el = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (key) {
+        var value = attrs[key];
+        if (value === null || value === undefined || value === false) return;
+        if (key === "class") el.className = value;
+        else if (key === "text") el.textContent = String(value);
+        else if (key === "hidden") el.hidden = Boolean(value);
+        else el.setAttribute(key, value === true ? "" : String(value));
+      });
+    }
+    for (var i = 2; i < arguments.length; i++) {
+      appendChild(el, arguments[i]);
+    }
+    return el;
+  }
+
+  function appendChild(parent, child) {
+    if (child === null || child === undefined || child === false) return;
+    if (Array.isArray(child)) {
+      child.forEach(function (item) { appendChild(parent, item); });
+      return;
+    }
+    parent.append(child instanceof Node ? child : document.createTextNode(String(child)));
+  }
+
+  function fmtFixed(value, digits) {
+    var n = Number(value);
+    return value !== null && value !== undefined && Number.isFinite(n) ? n.toFixed(digits) : "n/a";
+  }
+
+  function fmtInt(value) {
+    var n = Number(value);
+    return value !== null && value !== undefined && Number.isFinite(n) ? String(n) : "n/a";
+  }
+
+  function fmtBool(value) {
+    if (value === true) return "yes";
+    if (value === false) return "no";
+    return "n/a";
+  }
+
+  function listText(value) {
+    if (!Array.isArray(value)) return [];
+    return value.filter(function (item) {
+      return (typeof item === "string" && item.trim()) || typeof item === "number";
+    }).map(function (item) { return String(item); });
+  }
+
+  function flagsText(value) {
+    var items = listText(value);
+    return items.length ? items.join(", ") : "none";
+  }
+
+  function errorDetail(data, status) {
+    var detail = data && data.detail;
+    if (typeof detail === "string" && detail.trim()) return detail.trim();
+    if (Array.isArray(detail)) {
+      var msgs = detail.map(function (item) {
+        if (item && typeof item === "object" && typeof item.msg === "string") return item.msg;
+        return typeof item === "string" ? item : "";
+      }).filter(function (msg) { return msg.trim().length > 0; });
+      if (msgs.length) return msgs.join(" ");
+    }
+    return "Request failed with status " + status + ".";
+  }
+
+  async function request(path, options) {
+    var res;
+    try {
+      res = await fetch(path, options);
+    } catch (err) {
+      var netErr = new Error("Could not reach the server. Check that the Kaji server is running.");
+      netErr.network = true;
+      netErr.status = 0;
+      throw netErr;
+    }
+    var data = null;
+    var parsed = true;
+    try {
+      data = await res.json();
+    } catch (err) {
+      parsed = false;
+    }
+    if (!res.ok) {
+      var httpErr = new Error(errorDetail(data, res.status));
+      httpErr.status = res.status;
+      httpErr.detail = httpErr.message;
+      throw httpErr;
+    }
+    if (!parsed || data === null || typeof data !== "object") {
+      var bodyErr = new Error("The server returned an unreadable response.");
+      bodyErr.status = res.status;
+      bodyErr.badBody = true;
+      throw bodyErr;
+    }
+    return data;
+  }
+
+  /* Auth */
+  function showLoginAlert(message) {
+    els.loginAlert.textContent = message;
+    els.loginAlert.hidden = false;
+  }
+
+  function clearLoginAlert() {
+    els.loginAlert.textContent = "";
+    els.loginAlert.hidden = true;
+  }
+
+  function setLoginBusy(busy) {
+    loginBusy = busy;
+    els.loginSubmit.disabled = busy;
+    els.loginSubmit.textContent = busy ? "Signing in..." : "Sign in";
+    els.loginForm.setAttribute("aria-busy", busy ? "true" : "false");
+  }
+
+  function handleLogin(event) {
+    event.preventDefault();
+    if (loginBusy) return;
+    var username = els.loginUsername.value.trim();
+    var password = els.loginPassword.value;
+    if (!username || !password) {
+      showLoginAlert("Enter your username and password.");
+      (username ? els.loginPassword : els.loginUsername).focus();
+      return;
+    }
+    clearLoginAlert();
+    setLoginBusy(true);
+    request("/api/auth/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({ username: username, password: password })
+    }).then(function (data) {
+      if (!data || typeof data.access_token !== "string" || !data.access_token) {
+        throw Object.assign(new Error("The server returned an unexpected sign-in response."), { status: 0 });
+      }
+      state.token = data.access_token;
+      state.role = typeof data.role === "string" && data.role ? data.role : "viewer";
+      state.username = username;
+      els.loginPassword.value = "";
+      clearLoginAlert();
+      enterConsole();
+    }).catch(function (err) {
+      var detail = err && err.network
+        ? "Could not reach the server. Check that the Kaji server is running, then try again."
+        : (err && err.message ? err.message : "Could not sign in.");
+      showLoginAlert("Sign in failed. " + detail);
+      els.loginPassword.focus();
+    }).finally(function () {
+      setLoginBusy(false);
+    });
+  }
+
+  function enterConsole() {
+    els.loginView.hidden = true;
+    els.consoleView.hidden = false;
+    els.roleValue.textContent = state.role || "viewer";
+    resetWorkspace();
+    setBusy(false);
+    loadHealth();
+    els.question.focus();
+  }
+
+  function endSession(reason) {
+    var previousUser = state.username || els.loginUsername.value.trim();
+    state.generation += 1;
+    state.token = null;
+    state.role = null;
+    state.username = null;
+    state.busy = false;
+    setLoginBusy(false);
+    setBusy(false);
+    resetWorkspace();
+    if (!reason) els.question.value = "";
+    els.loginUsername.value = previousUser;
+    els.loginPassword.value = "";
+    els.consoleView.hidden = true;
+    els.loginView.hidden = false;
+    if (reason) showLoginAlert(reason);
+    else clearLoginAlert();
+    if (previousUser) els.loginPassword.focus();
+    else els.loginUsername.focus();
+  }
+
+  /* Health */
+  function loadHealth() {
+    els.healthMeta.textContent = "checking index...";
+    request("/api/health", { headers: { "Accept": "application/json" } }).then(function (data) {
+      var docs = Number(data.docs);
+      var route = typeof data.model_route === "string" && data.model_route ? data.model_route : "n/a";
+      if (data.status === "ok" && Number.isFinite(docs)) {
+        els.healthMeta.textContent = "index " + docs + " docs · model route " + route;
+      } else {
+        els.healthMeta.textContent = "index status unavailable";
+      }
+    }).catch(function () {
+      els.healthMeta.textContent = "index status unavailable";
+    });
+  }
+
+  /* Query state helpers */
+  function hideQuestionError() {
+    els.questionError.textContent = "";
+    els.questionError.hidden = true;
+    els.question.removeAttribute("aria-invalid");
+  }
+
+  function showQuestionError(message) {
+    els.questionError.textContent = message;
+    els.questionError.hidden = false;
+    els.question.setAttribute("aria-invalid", "true");
+    els.question.focus();
+  }
+
+  function setBusy(busy) {
+    state.busy = busy;
+    els.runBtn.disabled = busy;
+    els.runBtn.textContent = busy ? "Running..." : "Run question";
+    els.answerRegion.setAttribute("aria-busy", busy ? "true" : "false");
+  }
+
+  function resetWorkspace() {
+    hideQuestionError();
+    renderAnswerIdle();
+    renderSourcesIdle();
+    renderTraceIdle();
+    els.answerRegion.setAttribute("aria-busy", "false");
+  }
+
+  function handleQuestionKeydown(event) {
+    if (event.key !== "Enter" || event.shiftKey) return;
+    if (event.isComposing || event.keyCode === 229) return;
+    event.preventDefault();
+    if (!state.busy) els.queryForm.requestSubmit();
+  }
+
+  function handleQuerySubmit(event) {
+    event.preventDefault();
+    if (state.busy) return;
+    var question = els.question.value.trim();
+    if (!question) {
+      showQuestionError("Enter a question before running it.");
+      return;
+    }
+    hideQuestionError();
+    runQuery(question);
+  }
+
+  async function runQuery(question) {
+    var gen = state.generation;
+    var token = state.token;
+    if (!token) return;
+    var topK = parseInt(els.topK.value, 10);
+    var k = Number.isInteger(topK) && topK > 0 ? topK : 5;
+
+    setBusy(true);
+    renderAnswerLoading(question);
+    renderSourcesLoading();
+    renderTraceLoading();
+
+    try {
+      var data = await request("/api/query", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json",
+          "Authorization": "Bearer " + token
+        },
+        body: JSON.stringify({ question: question, top_k: k })
+      });
+      if (gen !== state.generation) return;
+      renderSuccess(data);
+    } catch (err) {
+      if (gen !== state.generation) return;
+      if (err.status === 401) {
+        endSession("Your session expired. Sign in again to continue.");
+        return;
+      }
+      if (err.status === 400) {
+        renderBlocked(err.detail || err.message);
+        return;
+      }
+      renderError(err);
+    } finally {
+      if (gen === state.generation) setBusy(false);
+    }
+  }
+
+  /* Answer rendering */
+  function answerPanel(children, metaText) {
+    var head = h("div", { class: "answer-top" },
+      h("h2", { id: "answer-heading", class: "panel-title", text: "Answer" }),
+      metaText ? h("span", { class: "meta-line", text: metaText }) : null
+    );
+    return h("section", { class: "panel answer-panel", "aria-labelledby": "answer-heading", id: "answer-panel" }, head, children);
+  }
+
+  function renderAnswerIdle() {
+    els.answerRegion.replaceChildren(answerPanel([
+      h("p", { class: "state-text" }, h("strong", { text: "No answer yet." }), " Run a question to see a cited answer here."),
+      h("p", { class: "state-text", text: "Numbered citation markers link to the source cards. The trace records the plan, stages, and guardrail checks behind each answer." })
+    ], "awaiting question"));
+  }
+
+  function renderAnswerLoading(question) {
+    els.answerRegion.replaceChildren(answerPanel([
+      h("p", { class: "state-text", text: "Retrieving arXiv abstracts and checking the answer against them. This can take a few seconds." }),
+      h("p", { class: "working-q" }, h("span", { class: "working-q-label", text: "question" }), question)
+    ], "in progress"));
+  }
+
+  function noticeBox(title, detail, help) {
+    return h("div", { class: "notice" },
+      h("p", { class: "notice-title", text: title }),
+      h("p", { class: "notice-detail", text: detail }),
+      help ? h("p", { class: "notice-help", text: help }) : null
+    );
+  }
+
+  function errorHelp(err) {
+    if (err.network) return "Start the Kaji server if it is stopped, then run the question again.";
+    if (err.badBody) return "Check the server logs, then run the question again.";
+    if (err.status === 429) return "Wait a moment, then run the question again.";
+    if (err.status === 503) return "The model is unavailable right now. Run the question again shortly.";
+    if (err.status === 422) return "Check the question and source count, then run the question again.";
+    return "Run the question again. If it fails the same way, check the server logs.";
+  }
+
+  function renderError(err) {
+    var detail = err && err.message ? err.message : "The request failed.";
+    els.answerRegion.replaceChildren(answerPanel(
+      noticeBox("Request failed", detail, errorHelp(err || {})),
+      "request failed"
+    ));
+    els.sourcesMeta.textContent = "0 cited";
+    els.sourcesBody.replaceChildren(h("p", { class: "quiet-empty", text: "No sources were returned for this request." }));
+    els.traceMeta.textContent = "unavailable";
+    els.traceBody.replaceChildren(h("p", { class: "quiet-note", text: "No trace was returned for this request." }));
+  }
+
+  function renderBlocked(detail) {
+    els.answerRegion.replaceChildren(answerPanel(
+      noticeBox("Blocked by input guardrail", detail || "The input guardrail blocked this question.", "Rephrase the question to remove flagged content, then run it again."),
+      "blocked"
+    ));
+    els.sourcesMeta.textContent = "0 cited";
+    els.sourcesBody.replaceChildren(h("p", { class: "quiet-empty", text: "No sources. The question was blocked before retrieval." }));
+    els.traceMeta.textContent = "blocked";
+    els.traceBody.replaceChildren(h("p", { class: "quiet-note", text: "No trace. The question was blocked before it ran." }));
+  }
+
+  function appendCitedLine(parent, line, knownRefs) {
+    var re = /\[(\d+)\]/g;
+    var match;
+    var last = 0;
+    while ((match = re.exec(line)) !== null) {
+      var ref = Number(match[1]);
+      if (!knownRefs.has(ref)) continue;
+      if (match.index > last) {
+        parent.append(document.createTextNode(line.slice(last, match.index)));
+      }
+      var btn = h("button", {
+        type: "button",
+        class: "cite",
+        "data-ref": String(ref),
+        "aria-label": "Show source " + ref,
+        text: match[0]
+      });
+      parent.append(btn);
+      last = match.index + match[0].length;
+    }
+    if (last < line.length) {
+      parent.append(document.createTextNode(line.slice(last)));
+    }
+  }
+
+  function renderAnswerText(container, answer, knownRefs) {
+    var text = (typeof answer === "string" ? answer : "").replace(/\r\n?/g, "\n").trim();
+    if (!text) {
+      appendChild(container, h("p", { class: "state-text", text: "The server returned an empty answer." }));
+      return;
+    }
+    text.split(/\n{2,}/).forEach(function (block) {
+      var p = document.createElement("p");
+      block.split("\n").forEach(function (line, index) {
+        if (index > 0) p.append(document.createElement("br"));
+        appendCitedLine(p, line, knownRefs);
+      });
+      container.append(p);
+    });
+  }
+
+  function normalizeCitations(value) {
+    if (!Array.isArray(value)) return [];
+    return value.filter(function (item) {
+      return item && typeof item === "object";
+    }).map(function (item, index) {
+      var ref = Number(item.ref);
+      return Object.assign({}, item, { ref: Number.isFinite(ref) && ref > 0 ? ref : index + 1 });
+    });
+  }
+
+  function renderSuccess(data) {
+    var citations = normalizeCitations(data.citations);
+    var trace = data.trace && typeof data.trace === "object" ? data.trace : {};
+    var guardrails = data.guardrails && typeof data.guardrails === "object" ? data.guardrails : {};
+    var inputGuard = guardrails.input && typeof guardrails.input === "object" ? guardrails.input : null;
+    var outputGuard = guardrails.output && typeof guardrails.output === "object" ? guardrails.output : null;
+    var knownRefs = new Set(citations.map(function (item) { return item.ref; }));
+
+    var notices = [];
+    if (inputGuard && inputGuard.blocked === true) {
+      notices.push(noticeBox("Input guardrail flagged", "The input guardrail marked this question as blocked. Review the flags in Trace before relying on the answer.", null));
+    }
+    var outFlags = outputGuard && Array.isArray(outputGuard.flags) ? outputGuard.flags : [];
+    if (outFlags.indexOf("no_evidence") !== -1) {
+      notices.push(noticeBox("No matching abstracts", "The corpus returned no abstracts for this question. Try more specific terms or a different phrasing.", null));
+    } else if (outputGuard && outputGuard.grounded === false) {
+      notices.push(noticeBox("Grounding check failed", "This answer failed the grounding check. Review the source cards and trace flags before relying on it.", null));
+    }
+
+    var body = h("div", { class: "answer-body" });
+    renderAnswerText(body, data.answer, knownRefs);
+
+    var requestId = typeof data.request_id === "string" && data.request_id ? data.request_id : "n/a";
+    var latency = Number(data.latency_ms);
+    var latencyText = Number.isFinite(latency) ? latency + " ms" : "latency n/a";
+    var route = typeof trace.route === "string" && trace.route ? trace.route : "n/a";
+    var foot = h("p", { class: "answer-foot", text: "request " + requestId + " · " + latencyText + " · route " + route });
+    var count = citations.length;
+    var meta = count === 0 ? "no sources cited" : (count === 1 ? "1 source cited" : count + " sources cited");
+
+    els.answerRegion.replaceChildren(answerPanel(notices.concat([body, foot]), meta));
+    renderSourcesSuccess(citations);
+    renderTraceSuccess(trace, guardrails);
+  }
+
+  /* Sources rendering */
+  function arxivUrl(id) {
+    if (typeof id !== "string") return null;
+    var clean = id.trim();
+    if (!clean) return null;
+    var parts = clean.split("/").map(function (part) { return encodeURIComponent(part); });
+    if (parts.some(function (part) { return part === "." || part === ".."; })) return null;
+    return "https://arxiv.org/abs/" + parts.join("/");
+  }
+
+  function renderSourcesIdle() {
+    els.sourcesMeta.textContent = "0 cited";
+    els.sourcesBody.replaceChildren(h("p", { class: "quiet-empty", text: "No sources yet. Run a question to fill the catalog." }));
+  }
+
+  function renderSourcesLoading() {
+    els.sourcesMeta.textContent = "retrieving";
+    els.sourcesBody.replaceChildren(h("p", { class: "quiet-empty", text: "Retrieving source abstracts." }));
+  }
+
+  function sourceCard(item, index) {
+    var ref = item.ref;
+    var rawId = typeof item.id === "string" ? item.id.trim() : "";
+    var idText = rawId || "id not listed";
+    var titleText = typeof item.title === "string" && item.title.trim() ? item.title.trim() : "Untitled";
+    var authorsText = typeof item.authors === "string" && item.authors.trim() ? item.authors.trim() : "Authors not listed";
+    var categories = listText(item.categories);
+    var scoreText = fmtFixed(item.score, 3);
+    var url = arxivUrl(rawId);
+
+    var top = h("div", { class: "src-top" },
+      h("span", { class: "src-ref", text: "[" + ref + "]" }),
+      h("span", { class: "src-id", text: idText }),
+      h("span", { class: "src-selected", text: "Selected", hidden: true })
+    );
+
+    var foot = h("div", { class: "src-foot" },
+      h("span", { class: "src-score", text: "score " + scoreText })
+    );
+    if (url) {
+      foot.append(h("a", {
+        class: "src-link",
+        href: url,
+        target: "_blank",
+        rel: "noopener noreferrer"
+      }, "arXiv page", h("span", { class: "sr-only", text: " for " + idText + " (opens in new tab)" })));
+    }
+
+    var article = h("article", {
+      class: "source-card",
+      "data-ref": String(ref),
+      tabindex: "-1",
+      "aria-labelledby": "src-title-" + index
+    },
+      top,
+      h("h3", { class: "src-title", id: "src-title-" + index, text: titleText }),
+      h("p", { class: "src-authors", text: authorsText }),
+      categories.length ? h("p", { class: "src-cats", text: categories.join(" · ") }) : null,
+      foot
+    );
+    return h("li", null, article);
+  }
+
+  function renderSourcesSuccess(citations) {
+    var count = citations.length;
+    els.sourcesMeta.textContent = count + " cited";
+    if (!count) {
+      els.sourcesBody.replaceChildren(h("p", { class: "quiet-empty", text: "No sources were cited in this answer." }));
+      return;
+    }
+    var list = h("ol", { class: "source-list" });
+    citations.forEach(function (item, index) {
+      list.append(sourceCard(item, index));
+    });
+    els.sourcesBody.replaceChildren(list);
+  }
+
+  /* Trace rendering */
+  function renderTraceIdle() {
+    els.traceMeta.textContent = "no route";
+    els.traceBody.replaceChildren(h("p", { class: "quiet-note", text: "No trace yet. Plan, stages, and guardrails appear after a run." }));
+  }
+
+  function renderTraceLoading() {
+    els.traceMeta.textContent = "pending";
+    els.traceBody.replaceChildren(h("p", { class: "quiet-note", text: "Trace arrives with the answer." }));
+  }
+
+  function guardRow(label, parts, flags) {
+    var values = h("span", { class: "guard-values" });
+    parts.forEach(function (part, index) {
+      if (index > 0) values.append(" · ");
+      values.append(h("span", { class: part.tone ? "is-" + part.tone : null, text: part.text }));
+    });
+    return h("div", { class: "guard-row" },
+      h("dt", { text: label }),
+      h("dd", null, values, h("span", { class: "guard-flags", text: "flags: " + flags }))
+    );
+  }
+
+  function toneFor(value, goodWhenTrue) {
+    if (typeof value !== "boolean") return null;
+    return value === goodWhenTrue ? "good" : "bad";
+  }
+
+  function renderTraceSuccess(trace, guardrails) {
+    var route = typeof trace.route === "string" && trace.route ? trace.route : "n/a";
+    els.traceMeta.textContent = "route " + route;
+
+    var plan = listText(trace.plan);
+    var steps = Array.isArray(trace.steps) ? trace.steps.filter(function (step) {
+      return step && typeof step === "object";
+    }) : [];
+
+    var planBlock = h("div", { class: "trace-block" }, h("h3", { class: "micro", text: "Plan" }));
+    if (plan.length) {
+      var planList = h("ol", { class: "plan-list" });
+      plan.forEach(function (item) { planList.append(h("li", { text: item })); });
+      planBlock.append(planList);
+    } else {
+      planBlock.append(h("p", { class: "quiet-note", text: "No plan steps reported." }));
+    }
+
+    var stagesBlock = h("div", { class: "trace-block" }, h("h3", { class: "micro", text: "Stages" }));
+    if (steps.length) {
+      var stepList = h("ol", { class: "step-list" });
+      steps.forEach(function (step) {
+        var stage = typeof step.stage === "string" && step.stage ? step.stage : "stage";
+        var ms = fmtInt(step.ms);
+        var detail = typeof step.detail === "string" && step.detail ? step.detail : "No detail provided.";
+        stepList.append(h("li", { class: "step" },
+          h("div", { class: "step-line" },
+            h("span", { class: "step-stage", text: stage }),
+            h("span", { class: "step-ms", text: ms === "n/a" ? "ms n/a" : ms + " ms" })
+          ),
+          h("p", { class: "step-detail", text: detail })
+        ));
+      });
+      stagesBlock.append(stepList);
+    } else {
+      stagesBlock.append(h("p", { class: "quiet-note", text: "No stages reported." }));
+    }
+
+    var inputGuard = guardrails.input && typeof guardrails.input === "object" ? guardrails.input : null;
+    var outputGuard = guardrails.output && typeof guardrails.output === "object" ? guardrails.output : null;
+    var guardBlock = h("div", { class: "trace-block" }, h("h3", { class: "micro", text: "Guardrails" }));
+    if (inputGuard || outputGuard) {
+      var dl = h("dl", { class: "guard" });
+      if (inputGuard) {
+        dl.append(guardRow("input", [
+          { text: "PII redacted " + fmtInt(inputGuard.pii_redacted), tone: null },
+          { text: "injection " + fmtFixed(inputGuard.injection_score, 2), tone: null },
+          { text: "blocked " + fmtBool(inputGuard.blocked), tone: toneFor(inputGuard.blocked, false) }
+        ], flagsText(inputGuard.flags)));
+      }
+      if (outputGuard) {
+        dl.append(guardRow("output", [
+          { text: "grounded " + fmtBool(outputGuard.grounded), tone: toneFor(outputGuard.grounded, true) },
+          { text: "grounding ratio " + fmtFixed(outputGuard.grounding_ratio, 2), tone: null },
+          { text: "masked " + fmtInt(outputGuard.masked), tone: null }
+        ], flagsText(outputGuard.flags)));
+      }
+      guardBlock.append(dl);
+    } else {
+      guardBlock.append(h("p", { class: "quiet-note", text: "No guardrail data reported." }));
+    }
+
+    els.traceBody.replaceChildren(planBlock, stagesBlock, guardBlock);
+  }
+
+  /* Citation selection */
+  function clearActiveHighlight() {
+    document.querySelectorAll(".source-card.is-active").forEach(function (card) {
+      card.classList.remove("is-active");
+      var sel = card.querySelector(".src-selected");
+      if (sel) sel.hidden = true;
+    });
+    document.querySelectorAll(".cite.is-active").forEach(function (btn) {
+      btn.classList.remove("is-active");
+    });
+  }
+
+  function selectSource(ref) {
+    var target = null;
+    document.querySelectorAll(".source-card").forEach(function (card) {
+      if (!target && card.getAttribute("data-ref") === String(ref)) target = card;
+    });
+    if (!target) return;
+
+    document.querySelectorAll(".source-card").forEach(function (card) {
+      var active = card === target;
+      card.classList.toggle("is-active", active);
+      var sel = card.querySelector(".src-selected");
+      if (sel) sel.hidden = !active;
+    });
+    document.querySelectorAll(".cite").forEach(function (btn) {
+      btn.classList.toggle("is-active", btn.getAttribute("data-ref") === String(ref));
+    });
+
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+
+  /* Events */
+  els.loginForm.addEventListener("submit", handleLogin);
+  els.signOutBtn.addEventListener("click", function () { endSession(null); });
+  els.queryForm.addEventListener("submit", handleQuerySubmit);
+  els.question.addEventListener("keydown", handleQuestionKeydown);
+  els.question.addEventListener("input", function () {
+    if (!els.questionError.hidden && els.question.value.trim()) hideQuestionError();
+  });
+  els.answerRegion.addEventListener("click", function (event) {
+    var btn = event.target.closest ? event.target.closest("button.cite") : null;
+    if (!btn || !els.answerRegion.contains(btn)) return;
+    selectSource(btn.getAttribute("data-ref"));
+  });
+
+  loadHealth();
+})();
+</script>
+</body>
+</html>
