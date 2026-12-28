@@ -24,6 +24,16 @@ python -m uvicorn app.main:app --port 8000
 
 Open http://127.0.0.1:8000. First startup ingests `data/arxiv_sample.jsonl` (1,500 abstracts) into `data/kaji.db`.
 
+### Streamlit UI
+
+The same app also ships a single-process Streamlit console for Streamlit Community Cloud or Hugging Face Spaces:
+
+```bash
+streamlit run streamlit_app.py
+```
+
+Use `streamlit_app.py` as the main file on Streamlit Community Cloud, or set `sdk: streamlit` and `app_file: streamlit_app.py` in a Hugging Face Space README. Set `KAJI_DEMO_PASSWORD` and `KAJI_JWT_SECRET` as deployment secrets before sharing it publicly.
+
 Demo accounts, all with password `kaji-demo`: `viewer`, `analyst`, `admin`. They exist for local runs only. Set `KAJI_DEMO_PASSWORD` and `KAJI_JWT_SECRET` before any shared deployment.
 
 No model key is needed. Without one, the model gateway routes to a built-in extractive summarizer that quotes the retrieved abstracts and cites each one. For real synthesis, point it at any OpenAI-compatible endpoint:

@@ -6,3 +6,4 @@ PyJWT>=2.9
 bcrypt>=4.2
 httpx>=0.28
 langgraph>=1.0
+streamlit>=1.40
