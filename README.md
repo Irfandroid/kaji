@@ -4,6 +4,12 @@ Research copilot over a local arXiv abstract corpus. Ask a question, get an answ
 
 Kaji is a working implementation of the 11-layer agentic AI reference architecture (short breakdown posted by @theagenticaiengineer on Instagram): WAF and rate limit, JWT and RBAC, input guardrails, FastAPI and LangGraph with planner, researcher and validator roles, a model gateway with routing, RAG retrieval, cache and SQLite, output guardrails with grounding, and structured observability. Every layer is code in this repo and covered by tests; see `docs/ARCHITECTURE.md`.
 
+## Demo
+
+[![Kaji demo video](docs/media/kaji-demo-poster.png)](docs/media/kaji-demo.mp4)
+
+34 second walkthrough, silent, 1080p. Recorded from the running app with Playwright, composed in Remotion, encoded with FFmpeg. Shows login, a cited query, source card selection, a blocked prompt injection, and the trace panel.
+
 ## Quick start
 
 Requires Python 3.12.
